@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: Use when the user asks for a review loop, multiple reviewers, or
+description: Use when the user asks for a review loop, multiple review rounds, or
   review until no substantial issues remain, or after significant, complex
   work such as a design, an execution plan, or a milestone. Guides rounds of
   independent review by subagents, the assessment of findings, revision,
