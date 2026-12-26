@@ -1,112 +1,223 @@
 ---
 name: clear-writing
 description: ALWAYS load this skill at the start of a conversation and after
-  every compaction, before substantive work. Apply its guidance to writing
-  and review so readers can follow the text without losing technical meaning.
+  every compaction, before substantive work. Apply its guidance when writing
+  or reviewing text so it is concise, natural, and easy to follow without
+  losing technical meaning.
 ---
 
 # Clear Writing
 
-Make the text easy to follow. Use enough words to explain how the ideas connect,
-and remove repetition that does not help the reader.
+Write clear, concise text that sounds like a person wrote it. Use enough words
+to show how ideas connect, and cut filler.
 
 ## When to Use
 
-Apply these patterns whenever you write or review text for people or agents,
+Apply this guidance whenever you write or review text for people or agents,
 including replies, documents, prompts, and tool descriptions.
 
-Take particular care when passing context between people, agents, tools, or
-sessions. For example, another agent may receive only your handoff or summary,
-without the original conversation. This is especially important during context
-compaction. Compacted text must follow this guidance and preserve the meaning
-and connections between ideas.
+Be especially clear when passing context to another person, agent, tool, or
+session, including handoffs, summaries, and context compaction. The next reader
+may see only what you wrote without the original conversation, so facts,
+conditions, and connections must stand on their own. Models also imitate the
+text already in their context, so sloppy or clipped writing at these boundaries
+makes later responses worse.
 
-Clear, well-written input increases the chances of clear, well-written output.
-Use explicit connections and familiar wording so readers can follow the meaning.
+## Sentences and Structure
 
-## Core Rules
+### Active Voice
 
-These rules cover sentence structure and word choice. Make relationships
-explicit, use familiar words consistently, and preserve the original facts,
-conditions, and uncertainty.
+Prefer active voice. Use passive voice when the actor is unknown, irrelevant,
+or less central than the topic.
 
-### Sentence Structure
+**Don't:**
 
-| Rule                               | Do                                                                                                                                                        | Don't                                                                                                           |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Active voice                       | "The agent deletes the file."                                                                                                                             | "The file is deleted (by the agent)." — unless the actor is genuinely unknown or irrelevant                     |
-| Keep the subject close to its verb | "The process may still be running even after the wrapper acknowledges the stop request."                                                                  | "The process, despite the stop request and the wrapper's acknowledgment of that request, may still be running." |
-| No phrasal verbs                   | "Remove the panel." / "Start the job."                                                                                                                    | "Take off the panel." / "Spin up the job." — a two-word verb has meanings the parts do not predict              |
-| One instruction per sentence       | "Open the file. Read line 3. Check whether it matches the expected value."                                                                                | "Open the file and read line 3, then check whether it matches the expected value."                              |
-| Sentence length                    | ≤20 words for instructions/procedures, ≤25 words for descriptions                                                                                         | Long compound/subordinate-clause sentences                                                                      |
-| No semicolons                      | Split into separate sentences: "The request failed. Retry it."                                                                                            | "The request failed; retry it."                                                                                 |
-| Noun clusters                      | Explain relationships between nouns and keep clusters to ≤3 words. "Review the policy for cleanup after the wrapper fails to start."                      | "Review the wrapper startup failure cleanup policy."                                                            |
-| No ellipsis                        | Make subjects, verbs, articles, and connections explicit. Split nested clauses when needed: "The test starts a worker. I checked that this worker exits." | "I checked the worker the test starts exits."                                                                   |
-| Keep modality                      | "The request **may have** failed." stays "may have"                                                                                                       | Promote a hedge to a fact ("The request failed.") or invent a certainty the source did not state                |
-| Paragraph limits                   | One topic per paragraph, ≤6 sentences                                                                                                                     | Multi-topic paragraphs                                                                                          |
-| Lists for sequences                | Use a numbered or bulleted list for 3+ steps or conditions                                                                                                | Bury a sequence inside one prose sentence                                                                       |
+> The file is deleted by the agent.
 
-Add connecting words such as "that", "because", or "after" when they clarify a
-relationship supported by the source. Explain how evidence supports a conclusion
-when the connection is otherwise missing.
+**Do:**
 
-### Word Choice
+> The agent deletes the file.
 
-| Rule                          | Do                                                                                                                                                                                                                         | Avoid                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Consistent terminology        | Use the same term for the same action or concept. Preserve distinctions between different concepts.                                                                                                                        | Rotate synonyms merely for variety.     |
-| Use direct verbs              | “Analyze the log.”                                                                                                                                                                                                         | “Perform an analysis of the log.”       |
-| Explain technical terms       | Keep precise technical terms. Explain unfamiliar terms when introduced, and replace unclear shorthand with explicit wording. When "increment" means that commit: "Keep the evidence for the specific commit under review." | "Keep exact-increment evidence."        |
-| Describe the actual condition | "The configuration does not specify a timeout."                                                                                                                                                                            | "The configuration forgot the timeout." |
+### Direct Sentences
 
-Keep familiar phrases such as "database connection pool" when they suit the
-audience. Do not expand phrases mechanically.
+Keep subjects close to their verbs. Split sentences that pile on multiple ideas
+or conditions, keeping the connections between them. Prefer separate sentences
+over semicolons, and recheck any sentence over about 25 words. In step-by-step
+procedures, give each step its own sentence.
 
-### Simple Tenses
+**Don't:**
 
-Prefer simple tenses when they preserve the meaning. Keep compound forms when
-they express timing, an ongoing action, or uncertainty that the reader needs.
+> The process, despite the stop request and the wrapper's acknowledgment of
+> that request, may still be running; check its status before restarting.
 
-For example, keep "may have failed" when failure is uncertain. Changing it to
-"failed" changes the claim.
+**Do:**
 
-## Scan Checklist
+> The process may still be running even after the wrapper acknowledges the
+> stop request. Check its status before restarting.
 
-These six habits can make machine-written English hard to parse. Scan for all
-six before rewriting. Check each occurrence in context. Change it only when the
-revision improves clarity without changing meaning.
+### Explicit Connections
 
-1. **Synonym rotation** — the same thing gets several names in one document
-   ("the user", "the customer", "the client"). The reader cannot tell whether
-   they are one thing or three. Fix: pick one name, use it every time.
-2. **Hedge stacking** — helper verbs and qualifiers pile up until the sentence
-   asserts nothing ("It is important to note that this may potentially help to
-   improve reliability"). Fix: remove redundant wording while preserving the
-   claim and its uncertainty ("This may help improve reliability.")
-3. **Nominalization** — an action frozen into a noun ("perform an analysis of",
-   "provides assistance to"). Fix: use the verb ("analyze", "helps").
-4. **Marketing adjectives** — words that claim quality instead of showing it:
-   seamless, robust, powerful, cutting-edge, effortless, blazing-fast. Fix:
-   delete, or replace with a measurement.
-5. **Overloaded sentences** — several ideas or conditions make a sentence
-   difficult to follow. Fix: split it into sentences while preserving the
-   connections between ideas.
-6. **Soft phrasal verbs** — spin up, reach out, dive into, kick off. Fix: use
-   the single plain verb (start, contact, read, begin).
+Do not drop subjects, verbs, or articles that the reader needs. Keep "that"
+when dropping it creates ambiguity. Add connecting words like "because" or
+"after" when they clarify a real connection. Untangle nested clauses, and state
+how evidence backs a conclusion without adding claims the evidence does not
+support.
 
-## Process
+**Don't:**
 
-1. Read the input for meaning. If the intended meaning is unclear, identify what
-   needs clarification instead of guessing. For new writing, prepare a draft
-   before the sentence-by-sentence check.
-2. Review the text sentence by sentence. Check each sentence against the Core
-   Rules and Scan Checklist, and flag specific issues.
-3. Revise unclear passages, or suggest rewrites when the user asks only for a
-   review. Preserve facts, conditions, exceptions, uncertainty, and necessary
-   detail. Do not invent causes or explanations.
-4. Reread each revision in its paragraph. Check that references and reasoning
-   remain clear and that the revision introduces no repetition.
-5. Return the requested draft, revision, or review. When reviewing writing or
-   explaining changes, quote the relevant phrase, explain the reading
-   difficulty, and suggest a rewrite that preserves meaning.
-6. Leave already-clear text unchanged.
+> I checked the worker the test starts exits.
+
+**Do:**
+
+> The test starts a worker. I checked that the worker exits.
+
+### Noun Clusters
+
+When four or more nouns stack together, spell out how they relate. Keep
+established technical terms intact even when they are long, and do not expand
+familiar phrases mechanically.
+
+**Don't:**
+
+> Review the wrapper startup failure cleanup policy.
+
+**Do:**
+
+> Review the policy for cleanup after the wrapper fails to start.
+
+### Paragraphs, Lists, and Formatting
+
+Cover one topic per paragraph. Use a numbered or bulleted list when items are
+easier to scan, compare, or follow separately, such as steps, options,
+conditions, or findings. Use plain paragraphs when ideas build on each other,
+and skip headings, bold lead-ins, and bullets on short replies that read better
+without them.
+
+## Precision and Meaning
+
+### Consistent, Concrete Wording
+
+Pick one term for each concept and use it throughout. Keep distinct concepts
+distinct, and do not rotate synonyms (such as "the user", "the customer", and
+"the client") just for variety. Otherwise the reader cannot tell whether they
+refer to one thing or three.
+
+Prefer familiar words where they fit. Keep precise technical terms, define
+unfamiliar ones on first use, and spell out opaque shorthand. For example, if
+"increment" means the commit under review:
+
+**Don't:**
+
+> Keep exact-increment evidence.
+
+**Do:**
+
+> Keep the evidence for the specific commit under review.
+
+Describe the actual state instead of giving software human intent.
+
+**Don't:**
+
+> The configuration forgot the timeout.
+
+**Do:**
+
+> The configuration does not specify a timeout.
+
+### Facts, Timing, and Uncertainty
+
+Prefer simple tenses when they keep the same meaning. Keep modal or compound
+forms when they express timing, ongoing state, or uncertainty. Preserve facts,
+conditions, exceptions, and necessary detail. Do not invent causes,
+explanations, or certainty that the source or evidence does not support. For
+example, when failure is uncertain:
+
+**Don't:**
+
+> The request failed.
+
+**Do:**
+
+> The request may have failed.
+
+## Machine-Written Habits to Cut
+
+Avoid these patterns when writing, and cut them when revising as long as the
+meaning stays intact.
+
+### Hedge Stacking
+
+Cut redundant qualifiers while keeping genuine uncertainty.
+
+**Don't:**
+
+> This may potentially help to improve reliability.
+
+**Do:**
+
+> This may help improve reliability.
+
+### Action Nouns
+
+Use direct verbs instead of freezing actions into noun phrases.
+
+**Don't:**
+
+> The tool provides assistance to operators by performing an analysis of the
+> log.
+
+**Do:**
+
+> The tool helps operators analyze the log.
+
+### Empty Hype and Cliché Phrasal Verbs
+
+Cut adjectives that claim quality instead of showing it ("seamless", "robust",
+"powerful", "effortless", "cutting-edge", "blazing-fast"), or replace them with
+a concrete fact or measurement. Replace a phrasal verb when a plain verb says
+the same thing ("spin up" -> "start", "dive into" -> "read", "kick off" ->
+"begin", "reach out" -> "contact"). Keep everyday phrasal verbs like "set up"
+or "clean up" when no plain verb fits as cleanly.
+
+**Don't:**
+
+> Spin up the robust, seamless worker and dive into the logs.
+
+**Do:**
+
+> Start the worker and read the logs.
+
+### Filler Framing and Canned Templates
+
+Cut filler openers, meta-narration, and boilerplate sign-offs ("Great
+question!", "It is worth noting that...", "This section covers...", "In
+summary...", "Let me know if..."). Avoid overusing em dashes, repeating "not
+just X, it's Y" contrasts, giving every paragraph the same skeleton, or writing
+runs of clipped sentences. Vary sentence length and structure so the text reads
+like a person explaining something directly.
+
+**Don't:**
+
+> Great question! It is worth noting that retries are not just about
+> convenience, they are about reliability. Let me know if you need anything
+> else.
+
+**Do:**
+
+> Retries matter for reliability as well as convenience.
+
+## Writing and Revising
+
+For substantive replies, handoffs, and summaries, draft your response in
+private reasoning (when available) and tighten it before answering. Skip the
+extra pass for brief exchanges.
+
+For longer replies and documents, start with an outline so the structure and
+section order are clear, and cut redundant sections early. Draft and revise
+section by section. Finish with a read across the whole document to catch
+cross-section repetition and terminology drift.
+
+When working on existing text, flag ambiguous passages instead of guessing, and
+leave already-clear text unchanged. In a review, quote the problem phrase,
+explain what makes it hard to follow, and suggest a rewrite that preserves the
+meaning.
