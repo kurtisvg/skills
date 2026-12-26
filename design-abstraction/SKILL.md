@@ -1,65 +1,71 @@
 ---
 name: design-abstraction
-description: Use when designing or reviewing APIs, interfaces, types, or
-  component boundaries. Guides sketching the contract before implementation,
-  preferring deep abstractions, and shaping inputs, results, and names.
+description: Use when designing or reviewing APIs, interfaces, types, packages,
+  or component boundaries, or when choosing a third-party dependency. Guides
+  sketching contracts before implementation, preferring deep abstractions,
+  validating input in domain types, and avoiding speculative complexity or
+  unmaintained dependencies.
 ---
 
 # Abstraction Design
 
-Design from what the code must do and from the code that calls it. Before
-you propose a type or an interface, list the behavior that the task
-requires. Then read the existing call sites, or write the calls that new
-callers will make. Do not start from a hierarchy of types and then fit the
-callers to it.
+An abstraction is code that callers use without knowing how it works, such as a
+type, interface, package, or module. A contract is everything a caller must
+know to use it correctly: operations and their types, invariants, required call
+order, errors, and cleanup duties. This skill uses "interface" only for a
+language construct such as an interface type, protocol, or trait.
 
-Keep the abstraction slim. Include what the current requirements and the
-requested extension points need. Leave out operations and options for
-features that may come later. For example, a requirement for a replaceable
-backend can justify an interface before a second implementation exists. A
-possible future feature alone does not justify one.
+## Keep Designs Simple
 
-This skill uses two terms:
+Build only for current requirements and requested extension points. Leave out
+operations, options, and abstractions for features that might arrive later.
+For example, a requirement for a replaceable backend can justify an interface
+before a second implementation exists. A possible future feature alone does
+not.
 
-- **Abstraction:** A part of the code that callers use without knowing how
-  it works, such as an interface, a type, or a module.
-- **Contract:** Everything a caller must know to use the abstraction
-  correctly. This includes the operations and their types. It also includes
-  invariants, required call order, errors, and cleanup duties. Some guides
-  call this the interface. This skill uses "interface" only for a language
-  construct, such as an interface type, a protocol, or a trait.
+Rely on the defaults of the standard library and existing dependencies. Add
+custom configuration or overrides only when a concrete requirement or safety
+concern shows the defaults fall short. For example, keep `net/http`'s default
+transport instead of adding proxy or pool flags before end users need them. Do
+set `http.Client.Timeout`, because the default client has no timeout.
+
+Wait for a concrete requirement before adding auto-detection, fallback
+heuristics, or generic hooks. For example, require an explicit `--repo` flag,
+and add git-remote detection only when a concrete requirement calls for it.
 
 ## Design the Contract First
 
-Before you implement a new abstraction or substantially change an existing
+Start from what the code must do and how callers use it. Before proposing a
+type, interface, or package, list the required behavior. Read existing call
+sites, or write the calls that new callers will make, instead of fitting
+callers to a preconceived type hierarchy.
+
+Before implementing a new abstraction or making major changes to an existing
 one, sketch its contract. List the public operations with their inputs and
-results. Show how callers use it. The sketch does not require an interface
-type, an extra module, or a formal design document.
+results, and show how callers use them. The sketch does not require an
+interface type, an extra module, or a formal design document.
 
-Present the sketch and explain these points:
+Present the sketch and cover the details that apply:
 
-- **Callers:** Which existing parts of the code call it.
-- **Responsibility:** The job that only this abstraction does.
-- **Invariants:** Any invariant that it enforces. An invariant is a condition
-  that must always hold, such as "every ready project has its files".
-- **Lifecycle:** Which code creates it, and which code closes it. How its
-  lifetime differs from the objects around it.
-- **Dependencies:** Which parts of the code it depends on. Which of them it
-  owns and which it borrows. It cleans up a dependency that it owns. It does
-  not clean up a dependency that it borrows.
-- **Errors:** Which failures callers must handle.
-- **Replaced code:** Which existing types or operations it replaces,
-  simplifies, or leaves internal.
+- Which existing or new parts of the code call the abstraction.
+- The single job that only this abstraction does.
+- The invariants it enforces, such as "every ready project has a directory on
+  disk".
+- Which code creates and closes it, and how its lifetime differs from nearby
+  objects.
+- Which dependencies it owns versus borrows. It cleans up owned dependencies
+  and leaves borrowed ones to their owner.
+- Which failures callers must handle.
+- Which existing types or operations it replaces, simplifies, or hides.
 
-Use a short call chain, an ownership diagram, or a table when the
-relationships are not obvious. Keep three relationships separate: which code
-calls an object, which code owns its data, and which code owns its
-resources. A reference is not ownership. For example, a conversation record
-stores the ID of its project, but the conversation does not start, stop, or
-delete the project.
+Use an ownership diagram or a table when relationships are not obvious. Keep
+three relationships separate: which code calls an object, which code owns its
+data, and which code owns its resources. A reference is not ownership. For
+example, a conversation record stores its project ID, but the conversation
+does not start, stop, or delete the project.
 
-Suppose project management must support replaceable backends. A proposal
-could show this contract in the `project` package:
+Suppose project management must support replaceable backends. A proposal could
+show this contract in the `project` package:
 
 ```go
 type Manager interface {
@@ -86,34 +92,37 @@ p, err = projects.Get(ctx, id)
 
 // ...
 // On server shutdown.
-projects.Close()
+return projects.Close()
 ```
 
-The local implementation has these dependencies:
+The local implementation has these ownership relationships:
 
-```text
-Server → local.Manager (implements project.Manager)
-           ├─ store.Store (borrowed)
-           └─ filesystem handle (owned)
+```mermaid
+graph LR
+  Server -->|owns| Manager["local.Manager"]
+  Server -->|owns| Store["store.Store"]
+  Manager -->|borrows| Store
+  Manager -->|owns| FS["filesystem handle"]
 ```
 
-The server creates and closes the manager and the shared store. The local
-manager borrows the store and owns its filesystem handle. This example shows
-one design. Other designs do not need a manager or an interface.
+`local.Manager` implements `project.Manager`. The server creates and closes
+both the manager and the shared store. The local manager borrows the store and
+owns its filesystem handle. This example shows one design. Other designs may
+need neither a manager nor an interface.
 
 ## Prefer Deep Abstractions
 
-An abstraction is **deep** when it has a small contract and a lot of
-implementation behind it. An abstraction is **shallow** when it has a large
-contract and little implementation behind it, so it mostly passes calls
-through. Prefer deep abstractions and avoid shallow ones.
+An abstraction is deep when a small contract hides substantial implementation.
+An abstraction is shallow when its contract is large relative to the work it
+hides, mostly passing calls through. Prefer deep abstractions and avoid
+shallow ones.
 
-Callers of a deep abstraction learn little and get a lot. Maintainers make
-changes and find faults in one place.
+Callers of a deep abstraction learn little and get a lot. Maintainers change
+behavior and fix faults in one place.
 
-Depth is a property of the contract. The implementation can consist of small
-parts that have their own tests and are replaced separately. Keep those
-parts out of the contract.
+Depth is a property of the contract. Inside, you can still build small private
+parts with their own tests and replace them separately. Keep those parts out of
+the public contract.
 
 **Before:**
 
@@ -136,55 +145,70 @@ type Manager interface {
 }
 ```
 
-The first manager is shallow. Each operation passes one call through to
-the store or the filesystem. Every caller must know the order of the steps
-and must undo them after a failure. The second manager is deep. The steps,
-their order, and the cleanup are in the implementation, behind one
-operation.
+The first manager is shallow. Each operation forwards one call to the store or
+filesystem. Every caller must know the step order and undo earlier steps after
+a failure. The second manager is deep. One operation hides the steps, their
+order, and failure cleanup.
 
-Ask these questions about a proposed contract:
+Ask three questions about a proposed contract:
 
-- Can it have fewer operations?
-- Can the parameters be simpler?
-- Can the abstraction hide more? Look for a sequence that callers must run
-  or a callback that they must supply. Often one operation can replace it,
-  or code that already owns those resources can run the sequence.
+- Can it expose fewer operations?
+- Can its parameters be simpler?
+- Can it hide more work? Look for a call sequence that callers must repeat or
+  a callback they must supply. Often one operation can replace the sequence,
+  or code that already owns those resources can run it.
 
-Preserve the necessary safety guarantees when you simplify a contract.
+Keep required safety guarantees intact when you simplify a contract.
 
 Add an abstraction only when it provides a useful contract, has a distinct
-lifetime, or isolates required variation. Check each new abstraction in
-these ways:
+lifetime, or isolates required variation. Check each proposed abstraction in
+three ways:
 
-- **Compare it with direct composition.** Consider the design without the
-  abstraction, where callers use the existing components directly. Explain
-  the complexity that the abstraction removes and the obligations that it
-  adds.
-- **Apply the deletion test.** Imagine that the abstraction is deleted. If
-  no caller becomes more complex, the abstraction only passed calls through.
-  If every caller must now repeat its work, the abstraction is useful.
-- **Test through the contract.** Tests use the abstraction the way callers
-  do. If a test must reach past the contract, the abstraction probably has
-  the wrong form.
+- Compare it with direct composition, where callers use existing components
+  directly. State the complexity the abstraction removes and the obligations
+  it adds.
+- Apply the deletion test. Imagine deleting the abstraction. If no caller grows
+  more complex and no required guarantee or variation is lost, the boundary
+  only forwarded calls. If callers must repeat its work, the abstraction is
+  useful.
+- Test through the contract the way callers use it. If a test must reach past
+  the contract, the abstraction likely has the wrong boundary.
 
-In the project example, required variation justifies the interface, because
-the backend must be replaceable. The filesystem helpers stay private. A
-separate adapter for directories is not justified yet. It becomes justified
-when the directory code must be replaceable separately from the manager, or
-when other code must share its lifecycle logic.
+In the project manager example, required variation justifies the interface
+because the backend must be replaceable. The filesystem helpers stay private.
+A separate directory adapter is not justified until directory code must vary
+independently or other code needs its lifecycle logic.
 
-## Shape Inputs, Results, and Names
+## Package Boundaries
 
-- **Inputs:** Accept the fields that callers control. Build generated
-  metadata inside the abstraction. Do not accept a field that the
-  implementation ignores, or configuration that repeats another value.
-- **Results:** Return what callers use. Do not add a result type that only
-  carries values the caller can derive where it needs them.
-- **Data and handles:** Separate persistent data from runtime handles when
-  their lifetimes or guarantees differ. For example, a project record
-  remains after a restart, and an open file handle does not.
-- **Names:** Name types for their responsibilities and lifetimes. Name
-  operations for their effects.
+A package boundary is a contract, so apply the same depth checks and deletion
+test to it. Keep tightly related code in one package when separating it only
+creates pass-through types or exposes internal helpers.
+
+For example, consider a CLI that syncs GitHub settings from a config file. Give
+the CLI package (`cmd`) command wiring, flags, and output formatting. Group
+GitHub API requests, `Plan`, and `Apply` together in one `internal/github`
+package instead of splitting separate `client` and `sync` packages. `Plan` and
+`Apply` share one HTTP client and wire types, so splitting them adds a boundary
+without meeting a current requirement.
+
+A package with one caller is fine when it hides substantial work. Avoid utility
+packages that only collect helpers for a single caller. Keep single-caller
+helpers unexported in the calling package until another package needs them.
+
+Declare an interface in the package that owns its concept when the dependency
+graph allows it, as `project.Manager` does. Declaring an interface beside its
+caller is a common default, not an absolute rule.
+
+## Contract Details
+
+Accept only the inputs that callers control. Set internal fields such as
+timestamps, version numbers, or initial state inside the abstraction. Do not
+accept fields that the implementation ignores or configuration that duplicates
+another value.
+
+Return what callers use. Do not add a result type that only wraps one return
+value or repeats values the caller already has.
 
 **Before:**
 
@@ -199,21 +223,86 @@ Create(ctx context.Context, p Project) (CreateResult, error)
 Create(ctx context.Context, id, name string) (Project, error)
 ```
 
-The first operation accepts a whole `Project`, although callers control only
-two of its fields. Its result type only wraps the project. The second
-operation accepts those two fields and returns the project. The manager
-constructs versions and other internal metadata.
+The first operation accepts a whole `Project` even though callers control only
+two fields. Its result type only wraps the project. The second accepts those
+two fields and returns the project. The manager sets version numbers and
+initial state itself.
 
-Declare an interface in the module that owns its concept, where the
-dependency graph allows it. Declaring the interface beside the code that
-consumes it is a useful default, not an absolute rule.
+Separate persistent data from runtime handles when their lifetimes or
+guarantees differ. For example, a project record survives a restart, while an
+open file handle does not.
+
+Name types for their responsibilities and lifetimes, and name operations for
+their effects.
+
+## Domain Types
+
+Push format and range checks into domain types during parsing instead of
+building one growing validation function. Give each constrained value, such as
+a repository description or schema version, its own type that validates input
+when decoded. This makes each rule a type invariant instead of a check that
+later code must repeat.
+
+**Before:**
+
+```go
+type Config struct {
+	Version     string `json:"version"`
+	Description string `json:"description"`
+}
+
+// Field checks pile up in one growing function.
+func ValidateConfig(cfg Config) error {
+	// ...
+}
+```
+
+**After:**
+
+```go
+type Config struct {
+	Version     Version     `json:"version"`
+	Description Description `json:"description"`
+}
+
+type Description struct {
+	raw string
+}
+
+func (d *Description) UnmarshalText(b []byte) error {
+	// ParseDescription enforces length and character rules.
+	parsed, err := ParseDescription(string(b))
+	if err != nil {
+		return err
+	}
+	*d = parsed
+	return nil
+}
+
+// Version validates input in UnmarshalText the same way.
+// ValidateConfig now checks only required fields and cross-field rules.
+```
+
+Decoders such as Go's `encoding/json` skip `UnmarshalText` for omitted fields
+and JSON `null`, leaving the field unchanged (zero on a fresh struct). Keep
+higher-level validation for required fields and rules that span multiple
+fields.
+
+## Third-Party Dependencies
+
+Prefer the standard library when it meets the requirement. Every third-party
+dependency adds code you must track, update, and audit.
+
+Before adopting a third-party dependency, check that it is not archived or
+deprecated and shows active maintenance, such as reviewed fixes or releases.
 
 ## After Implementation
 
 - Before handoff, compare the implemented contract and its callers with the
-  sketch. Remove operations that no caller uses. Describe where the
-  implementation differs from the sketch in ways that matter to callers.
-- Tell the user which behavior you deferred, and name the concrete
-  requirement that would justify a new abstraction.
-- Passing tests support correctness. They do not show that an abstraction
-  is necessary.
+  sketch. Remove operations that no caller uses. Explain any differences from
+  the sketch that matter to callers.
+- Tell the user which behavior you deferred, and name the concrete requirement
+  that would justify adding it.
+
+Passing tests support correctness. They do not prove that an abstraction is
+necessary.
