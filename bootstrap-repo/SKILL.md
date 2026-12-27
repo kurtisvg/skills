@@ -20,7 +20,9 @@ holder), language toolchain, and CI platform if the user has not stated them.
 A typical new repository starts with three small commits. Adapt the sequence to
 fit the project by combining small steps or skipping steps that do not apply.
 Follow `how-to-commit` for each commit's checks, message, and authorization,
-and do not commit without user authorization.
+and do not commit without user authorization. For Go repositories, read
+[references/go.md](references/go.md) for local commands, CI settings, and
+coverage checks.
 
 ### Initialize the Repository
 
