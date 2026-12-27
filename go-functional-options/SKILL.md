@@ -9,9 +9,9 @@ description: Use when designing or reviewing a Go constructor that has
 # Go Functional Options
 
 Use this pattern to avoid long lists of positional arguments. Without it,
-every caller passes a value for each optional setting. With it, callers
-pass only the settings that they change, and a new option does not break
-existing callers.
+every caller passes a value for each optional setting. With it, callers pass
+only the settings they change, and adding a new option does not break existing
+callers.
 
 **Before:**
 
@@ -25,32 +25,32 @@ server, err := NewServer("localhost", 8080, 0, nil, 0)
 server, err := NewServer("localhost", 8080, WithTimeout(5*time.Second))
 ```
 
-In the first call, the reader cannot tell what each value means, or whether
-`0` and `nil` select a default. In the second call, the changed setting has
-a name, and the other settings use their defaults.
+In the first call, readers cannot tell what each value means or whether `0`
+and `nil` select a default. In the second call, the changed setting has a
+name, and the other settings keep their defaults.
 
-## When to Use the Pattern
+## When to Use
 
-Use the pattern when all of these are true:
+Use this pattern when all of these hold:
 
 - The settings are optional, and each one has a sensible default.
 - The function is part of an API that other packages call.
-- There are three or more optional settings, or a current requirement
-  says that settings will be added.
+- There are three or more optional settings, or a current requirement calls
+  for adding more settings.
 
-Do not use the pattern in these cases:
+Skip this pattern in two cases:
 
-- **Required values:** Pass a required value as an ordinary parameter
-  before the options, such as `host` and `port`. An option that every
-  caller must pass hides a requirement from the compiler.
-- **One or two optional settings:** Use ordinary parameters. The pattern
-  adds a type, and a function for each setting.
+- Pass required values (such as `host` and `port`) as ordinary parameters
+  before the options. An option that every caller must pass hides a
+  requirement from the compiler.
+- Use ordinary parameters when there are only one or two optional settings.
+  The pattern adds a type and a function for each setting.
 
-Prefer the pattern over an exported options struct, such as
+Prefer functional options over an exported options struct, such as
 `ServerOptions{Timeout: 5 * time.Second}`. A struct cannot distinguish an
-unset field from a zero value. Suppose that a timeout of `0` means "no
-timeout", and the default is 30 seconds. The constructor cannot tell
-`Timeout: 0` from a field that the caller did not set.
+unset field from a zero value. Suppose a timeout of `0` means "no timeout" and
+the default is 30 seconds. The constructor cannot tell `Timeout: 0` from a
+field the caller left unset.
 
 ## Define the Options
 
@@ -123,31 +123,28 @@ func NewServer(host string, port int, opts ...Option) (*Server, error) {
 }
 ```
 
-- **Settings struct:** Apply options to an unexported settings struct, such
-  as `config`, not to the `Server`. Callers then cannot apply an option to
-  a `Server` after construction.
-- **Option type:** Declare `type Option func(*config) error` when an option
-  can reject its value. When no option validates, omit the error result
-  and declare `type Option func(*config)`. When a package has options for
-  several constructors, name each type for its constructor, such as
-  `ServerOption`.
-- **Option functions:** Name each one `With` followed by the setting. State
-  the default in its comment.
-- **Defaults:** Set every default in the constructor before it applies the
-  options. A call without options then returns a usable object.
-- **Order:** Apply the options in the order given. A later option replaces
-  the value from an earlier one.
-- **Validation:** When an option can reject its value, validate the value
-  in the function that the option returns. The constructor returns the
-  first error. Validate in the constructor after the loop only when a
-  check compares several settings.
+- Apply options to an unexported settings struct (such as `config`), not to
+  `Server`, so callers cannot mutate a `Server` after construction.
+- Declare `type Option func(*config) error` when any option can reject its
+  value, or `type Option func(*config)` when none validate. When a package has
+  options for several constructors, name each type for its constructor (such as
+  `ServerOption`).
+- Name each option function `With` followed by the setting, and state its
+  default in the doc comment.
+- Set every default in the constructor before applying options so a call with
+  no options returns a usable object.
+- Apply options in the order passed so a later option overrides an earlier
+  one.
+- Validate each option value inside the returned option function, and return
+  the first error from the constructor. Validate in the constructor after the
+  loop only for rules that span multiple settings.
 
-## Test Cases
+## Testing
 
-Test through the constructor. Observe each setting through the behavior of
-the `Server`, or through its fields in a test in the same package.
+Test through the constructor. Observe each setting through the `Server`'s
+behavior, or through its fields in a same-package test:
 
 - A call without options uses every default.
 - Each option changes its own setting and no other.
-- When an option is given twice, the later value is used.
+- When callers pass an option twice, the later value wins.
 - The constructor returns an error for each invalid value.
