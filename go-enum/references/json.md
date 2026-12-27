@@ -1,6 +1,7 @@
 # JSON
 
-Implement `MarshalJSON` and `UnmarshalJSON` when the enum is encoded as JSON.
+Implement `MarshalJSON` and `UnmarshalJSON` when encoding the enum as JSON and
+rejecting `null`.
 
 ```go
 func (s State) MarshalJSON() ([]byte, error) {
@@ -24,19 +25,19 @@ func (s *State) UnmarshalJSON(data []byte) error {
 }
 ```
 
-- **Output:** `MarshalJSON` calls the parser, so `State{}` returns an error.
-- **Input:** `UnmarshalJSON` receives the raw JSON value. A value that is
-  not a JSON string fails in `json.Unmarshal`. `null` decodes into an empty
-  string, and the parser rejects it.
-- **Failure:** `UnmarshalJSON` assigns to the receiver only after the parser
-  succeeds. A failed call leaves the receiver unchanged.
-- **Map keys:** JSON does not use these methods for map keys. A map with the
-  enum as its key needs the methods in [Text](text.md).
+- `MarshalJSON` calls `ParseState`, so `State{}` returns an error.
+- `UnmarshalJSON` receives the raw JSON value. Non-string values fail in
+  `json.Unmarshal`, while `null` decodes to an empty string that `ParseState`
+  rejects.
+- `UnmarshalJSON` assigns to the receiver only after parsing succeeds, leaving
+  the receiver unchanged on error.
+- `encoding/json` does not call these methods for map keys. Maps keyed by the
+  enum also need the methods in [Text](text.md).
 
-## Required and Optional Fields
+## Struct Fields
 
-JSON calls no method for a missing field, so the enum cannot reject it.
-Check a required field on the enclosing struct after decoding.
+`encoding/json` calls no method for a missing field, so the enum cannot reject
+one on its own. Check required fields on the enclosing struct after decoding.
 
 ```go
 type request struct {
@@ -55,9 +56,8 @@ func decodeRequest(data []byte) (request, error) {
 }
 ```
 
-Declare an optional field as a pointer. `{}` and `{"state": null}` both
-leave the pointer as `nil`. With `omitempty`, a `nil` pointer is omitted on
-output.
+Declare an optional field as a pointer. Both `{}` and `{"state": null}` leave
+the pointer `nil`, and `omitempty` omits a `nil` pointer on output.
 
 ```go
 type update struct {
@@ -65,5 +65,5 @@ type update struct {
 }
 ```
 
-Do not use `omitempty` on a field of type `State`. It does not omit the zero
-value, so encoding fails. Use a pointer or `omitzero`.
+Do not put `omitempty` on a value field of type `State`. `omitempty` does not
+omit a zero struct, so encoding fails. Use a pointer or `omitzero`.

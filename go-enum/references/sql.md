@@ -1,7 +1,7 @@
 # SQL
 
-Implement `sql.Scanner` and `driver.Valuer` when the enum is stored in a
-database. SQL struct scanners can then map enum columns directly.
+Implement `sql.Scanner` and `driver.Valuer` when storing the enum in a
+database so SQL struct scanners can map enum columns directly.
 
 ```go
 // Scan implements sql.Scanner.
@@ -32,11 +32,11 @@ func (s State) Value() (driver.Value, error) {
 }
 ```
 
-- **Reads:** Accept strings and byte slices. Reject every other type. A
-  database NULL reaches `Scan` as the Go value `nil`, so the default case
-  rejects it. Accept NULL only when the domain allows it.
-- **Failure:** `Scan` assigns to the receiver only after the parser
-  succeeds. A failed read leaves the receiver unchanged.
-- **Writes:** `Value` calls the parser, so the zero value cannot be stored.
-- **Constraints:** Keep the database constraints on the column, such as a
-  `CHECK` constraint. The Go type does not replace them.
+- Accept strings and byte slices in `Scan`, and reject every other type. A
+  database `NULL` arrives as Go `nil`, so the default branch rejects it unless
+  the domain explicitly allows `NULL`.
+- Assign to the receiver in `Scan` only after `ParseState` succeeds so a
+  failed read leaves the receiver unchanged.
+- Call `ParseState` in `Value` so database writes reject the zero value.
+- Keep column constraints in the database, such as a `CHECK` constraint. The
+  Go type does not replace them.
